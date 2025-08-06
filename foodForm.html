@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Add Food Item | Bistro Manager</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Google Fonts and Font Awesome -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Roboto&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      /* Minimal CSS reset for table */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1.6rem;
+        font-family: 'Roboto', Arial, sans-serif;
+      }
+      th, td {
+        padding: 0.85rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid #e6d6b8;
+        color: #432d16;
+        font-size: 0.95rem;
+      }
+      th {
+        background-color: #ffb143;
+        color: #fff;
+        letter-spacing: 0.8px;
+      }
+      tr:hover {
+        background-color: #fff3de;
+      }
+      .table-container {
+        box-shadow: 0 8px 36px 0 rgba(100, 60, 20, 0.16);
+        background: #fff6ec;
+        border-radius: 1.2rem;
+        padding: 1rem 1.3rem;
+        max-width: 430px;
+        margin: 1.5rem auto 3rem;
+      }
+      .no-data {
+        text-align: center;
+        color: #997533;
+        font-style: italic;
+        margin: 1.6rem 0;
+      }
+      .btn-delete {
+        background-color: #d9534f;
+        border: none;
+        color: #fff;
+        border-radius: 0.4rem;
+        padding: 0.3rem 0.7rem;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: background-color 0.3s;
+      }
+      .btn-delete:hover {
+        background-color: #b23023;
+      }
+    </style>
+</head>
+<body>
+  <div class="main-bg">
+    <header class="header">
+      <span class="logo"><i class="fa-solid fa-utensils"></i> Restaurant Manager</span>
+    </header>
+
+    <div class="form-section">
+      <div class="card">
+        <h2 class="title">Add New Menu Item</h2>
+        <form id="foodForm" autocomplete="off" novalidate>
+          <div class="input-group">
+            <label for="name"><i class="fa-solid fa-hamburger"></i> Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              placeholder="e.g. Spicy Paneer Tikka"
+              required
+              minlength="2"
+            />
+            <span class="error-msg" id="name-error"></span>
+          </div>
+          <div class="input-row">
+            <div class="input-group half">
+              <label for="price"><i class="fa-solid fa-indian-rupee-sign"></i> Price</label>
+              <input
+                type="number"
+                id="price"
+                name="price"
+                min="1"
+                step="0.01"
+                placeholder="199"
+                required
+              />
+              <span class="error-msg" id="price-error"></span>
+            </div>
+            <div class="input-group half">
+              <label for="category"><i class="fa-solid fa-list"></i> Category</label>
+              <select id="category" name="category" required>
+                <option value="">Choose Category</option>
+                <option>Starters</option>
+                <option>Main Course</option>
+                <option>Desserts</option>
+                <option>Beverages</option>
+                <option>Salads</option>
+                <option>Soups</option>
+              </select>
+              <span class="error-msg" id="category-error"></span>
+            </div>
+          </div>
+          <div class="input-group">
+            <label for="description"><i class="fa-solid fa-align-left"></i> Description</label>
+            <textarea
+              id="description"
+              name="description"
+              rows="2"
+              maxlength="100"
+              placeholder="Brief description..."
+            ></textarea>
+          </div>
+          <button type="submit" class="btn-main">
+            <i class="fa-solid fa-plus"></i> Add Item
+          </button>
+          <div id="successMsg" class="success-msg" style="display:none;">
+            <i class="fa-solid fa-circle-check"></i> Item added successfully!
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="table-container" id="tableSection">
+      <table id="foodTable" aria-label="Food Items Table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Price (₹)</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="5" class="no-data">No items added yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('foodForm');
+    const successMsg = document.getElementById('successMsg');
+    const tableBody = document.getElementById('tableBody');
+
+    // For error messages
+    const errors = {
+      name: document.getElementById('name-error'),
+      price: document.getElementById('price-error'),
+      category: document.getElementById('category-error'),
+    };
+
+    // Data storage array (Week 2 deliverable)
+    let foodItems = [];
+
+    // Helper to clear error messages
+    function clearErrors() {
+      Object.values(errors).forEach((el) => (el.textContent = ''));
+    }
+
+    // Validate the form before adding
+    function validateForm(data) {
+      clearErrors();
+      let isValid = true;
+
+      if (!data.name || data.name.trim().length < 2) {
+        errors.name.textContent = 'Please enter a valid name (min 2 chars).';
+        isValid = false;
+      }
+      if (!data.price || isNaN(data.price) || data.price <= 0) {
+        errors.price.textContent = 'Price must be a positive number.';
+        isValid = false;
+      }
+      if (!data.category || data.category === '') {
+        errors.category.textContent = 'Please select a category.';
+        isValid = false;
+      }
+      return isValid;
+    }
+
+    // Render the food items in the table
+    function renderTable() {
+      if (foodItems.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="5" class="no-data">No items added yet.</td></tr>`;
+        return;
+      }
+
+      tableBody.innerHTML = foodItems
+        .map(
+          (item, idx) => `
+          <tr>
+            <td>${item.name}</td>
+            <td>₹${item.price.toFixed(2)}</td>
+            <td>${item.category}</td>
+            <td>${item.description || ''}</td>
+            <td>
+               <button class="btn-delete" data-index="${idx}" aria-label="Delete ${item.name}">Delete</button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    // Delete item by index
+    tableBody.addEventListener('click', (e) => {
+      if (e.target.classList.contains('btn-delete')) {
+        const index = parseInt(e.target.getAttribute('data-index'), 10);
+        if (!isNaN(index)) {
+          foodItems.splice(index, 1);
+          renderTable();
+        }
+      }
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const formData = {
+        name: form.name.value.trim(),
+        price: parseFloat(form.price.value),
+        category: form.category.value,
+        description: form.description.value.trim(),
+      };
+
+      // Validate input
+      if (!validateForm(formData)) return;
+
+      // Add to array (simulates storage)
+      foodItems.push(formData);
+
+      // Render table with new item
+      renderTable();
+
+      // Show success message briefly
+      successMsg.style.display = 'block';
+      setTimeout(() => (successMsg.style.display = 'none'), 2000);
+
+      // Reset form and focus name
+      form.reset();
+      form.name.focus();
+    });
+
+    // Initially render empty table
+    renderTable();
+  </script>
+</body>
+</html>
